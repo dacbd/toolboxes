@@ -1,0 +1,48 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+
+dir := justfile_directory()
+image := env_var_or_default("DSH_IMAGE", "dsh")
+tag := env_var_or_default("DSH_TAG", "local")
+platforms := env_var_or_default("PLATFORMS", "linux/amd64,linux/arm64")
+oci_archive := env_var_or_default("DSH_OCI_ARCHIVE", dir + "/../dist/dsh.tar")
+ghcr_image := env_var_or_default("DSH_GHCR_IMAGE", "ghcr.io/dacbd/toolboxes/dsh")
+push_tag := env_var_or_default("DSH_PUSH_TAG", "latest")
+scan_severity := env_var_or_default("SCAN_SEVERITY", "HIGH,CRITICAL")
+scan_table_mode := env_var_or_default("SCAN_TABLE_MODE", "detailed")
+
+default:
+    @just --justfile "{{dir}}/justfile" --list
+
+# Build and load the dsh image for the current host architecture.
+build-local:
+    cd "{{dir}}/.." && docker buildx bake dsh --set "dsh.tags={{image}}:{{tag}}" --load
+
+# Verify DeepSeek Harness and the dsh-superagent bundle as the default agent user.
+smoke:
+    docker run --rm -i "{{image}}:{{tag}}" bash -s < "{{dir}}/smoke.sh"
+
+# Scan an existing local or registry image; fail on matching vulnerabilities or secrets.
+scan target=(image + ":" + tag):
+    @command -v trivy >/dev/null || { echo "Trivy is required; run just setup from the repository root." >&2; exit 1; }
+    trivy image --quiet --ignorefile "{{dir}}/../.trivyignore" --format table --table-mode "{{scan_table_mode}}" --scanners vuln,secret --severity "{{scan_severity}}" --exit-code 1 "{{target}}"
+
+# Build the dsh multi-platform OCI image archive for amd64 and arm64.
+build:
+    mkdir -p "$(dirname "{{oci_archive}}")"
+    cd "{{dir}}/.." && docker buildx bake dsh --set "*.platform={{platforms}}" --set "dsh.tags={{image}}:{{tag}}" --provenance=false --set "dsh.output=type=oci,dest={{oci_archive}}"
+
+# Validate the dsh Dockerfile and GHCR image reference without pushing.
+check:
+    cd "{{dir}}/.." && docker buildx bake dsh --check --set "*.platform={{platforms}}" --set "dsh.tags={{ghcr_image}}:{{push_tag}}"
+
+# Push the dsh multi-platform image to GHCR for this repository.
+push:
+    cd "{{dir}}/.." && docker buildx bake dsh --set "*.platform={{platforms}}" --set "dsh.tags={{ghcr_image}}:{{push_tag}}" --provenance=false --push
+
+# Build and load a single-platform amd64 dsh image into the local Docker image store.
+build-amd64:
+    cd "{{dir}}/.." && docker buildx bake dsh --set "*.platform=linux/amd64" --set "dsh.tags={{image}}:{{tag}}-amd64" --provenance=false --load
+
+# Build and load a single-platform arm64 dsh image into the local Docker image store.
+build-arm64:
+    cd "{{dir}}/.." && docker buildx bake dsh --set "*.platform=linux/arm64" --set "dsh.tags={{image}}:{{tag}}-arm64" --provenance=false --load

@@ -6,6 +6,8 @@ default:
     @just --justfile debug/justfile --list
     @printf '\nAgents recipes:\n'
     @just --justfile agents/justfile --list
+    @printf '\nDSH recipes:\n'
+    @just --justfile dsh/justfile --list
 
 # Install Trivy if it is not already available on PATH.
 setup:
@@ -65,3 +67,7 @@ debug *args:
 # Run an agents image recipe, for example: just agents smoke
 agents *args:
     @just --justfile agents/justfile {{args}}
+
+# Run a dsh image recipe, for example: just dsh smoke
+dsh *args:
+    @just --justfile dsh/justfile {{args}}

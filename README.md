@@ -4,6 +4,7 @@ Small container images for debugging and remote development.
 
 - `debug`: Standalone Debian-based Kubernetes/debug pod image with network diagnostics, Argo CD, kubectl, Git/Git LFS, SSH, file/search/archive tools, Python, SQLite, rsync, and rclone. Defaults to a root Bash shell in `/work`.
 - `agents`: Dev container built on the debug image for remote agent harnesses; includes OpenCode 2 (`opencode2`), Codex CLI (`codex`), Claude Code (`claude`), common CLI tools, Node, Go, and Rust.
+- `dsh`: DeepSeek Harness by DeepSeek AI built on the agents container, prebundled with the [dsh-superagent-research prototype](#dsh-superagent-research-prototype).
 
 Agent build recipes use Docker Buildx Bake to build `debug/Dockerfile` from the
 current checkout and use its result as the `debug-base` context for
@@ -57,7 +58,86 @@ just agents build-local     # local host-architecture image
 just agents smoke           # verify tools and non-root development workflows
 just agents scan            # scan the local agents image with Trivy
 just agents build           # multi-arch OCI archive: dist/agents.tar
+just dsh build-local        # local host-architecture image
+just dsh smoke              # verify dsh and the dsh-superagent bundle
+just dsh build              # multi-arch OCI archive: dist/dsh.tar
 ```
+
+The dsh image builds on the agents image using the same Buildx Bake targets in
+`docker-bake.hcl`: `dsh` takes the `agents` bake target as its base context, and
+`agents` takes `debug`, so no pre-published image is required.
+
+## DeepSeek Harness (`dsh`)
+
+The `dsh` image adds [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+(`dsh` from the `@deepseek-ai/dsh` npm package) and the
+[dsh-superagent research prototype](https://github.com/deepseek-ai/dsh-superagent-prototype)
+to the agents image. It is a research scratchpad for the harness,
+not a production service; DeepSeek Harness is a developer preview that ships
+breaking changes.
+
+Everything runs as the `agent` user. The entrypoint starts the harness Web UI on
+port 3080, binding the container's primary interface IP — DeepSeek Harness
+rejects wildcard `0.0.0.0` binds for security, and that IP is what a host port
+mapping reaches:
+
+```sh
+# Web UI at http://127.0.0.1:3080, model + workspace configured in-session.
+docker run --rm -p 127.0.0.1:3080:3080 dsh:local web
+
+# Any other command runs directly, e.g. an interactive shell.
+docker run --rm -it dsh:local bash
+```
+
+State lives under `/home/agent/.dsh` (the `web` profile auto-initializes on
+first use). Mount it as a volume to keep sessions across runs. The server signs
+the session with a per-boot token: the entrypoint prints the tokenized URL
+(`http://<container-ip>:3080/?token=...`) to the container log — open it mapped
+to the host port. A model provider must be configured in **Settings → Models**
+before sessions can run.
+
+Contents beyond the agents base:
+
+- `dsh` CLI (`@deepseek-ai/dsh@0.2.1-rc.3`) and `pnpm`, pinned to versions that
+  satisfy the prototype's `engines`.
+- `tmux`, required by the prototype's service scripts; `git`, `gh`, `git-lfs`,
+  `python3`, and Node 22 come from the agents base.
+- The dsh-superagent bundle built at
+  [`/opt/dsh-superagent`](https://github.com/deepseek-ai/dsh-superagent-prototype/tree/8c32a9dc5d72c033816c6a8110b37f40cf94fba4),
+  pinned to commit `8c32a9dc`.
+
+### dsh-superagent research prototype
+
+dsh-superagent is a research project, not an official DeepSeek product, and it
+is a *proactive agent for one GitHub repository*: it listens to GitHub (and
+optionally Feishu), turns requests from allowed accounts into work items, and
+executes each in its own agent session/directory, delivering e.g. a pull request
+back in the original conversation. It needs a model provider (same as `dsh
+web`), a dedicated GitHub account for the agent, and an allowed-account list.
+Read [`/opt/dsh-superagent/SETUP.md`](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/main/SETUP.md)
+and `docs/006-deployment.md` for the full flow.
+
+To initialize the first time:
+
+```sh
+docker run --rm -it -v dsh-home:/home/agent dsh:local bash
+# inside the container, as agent:
+superagent-init          # create the `superagent` profile, link the bundle, apply config
+dsh --profile superagent # start it; panel on http://127.0.0.1:3082
+```
+
+`superagent-init` copies `examples/profile.cordis.patch.yml` with the
+`stateDir` placeholder filled in (`~/.dsh/state/superagent` by default; override
+with `DSH_SUPERAGENT_STATE_DIR`). It refuses to run twice so it never replaces
+an existing profile. After that, configure the GitHub Source (repository +
+agent CLI), the allowed-list Policy, and the executor through the panel or its
+Management API (`http://127.0.0.1:<port>/orchestrator/api/` with
+`x-orchestrator-request: 1`), as documented in `docs/006-deployment.md`.
+
+To try it from an allowed account: comment `@<agent login> <request>` on an
+Issue; a Ticket appears on the overview within about a minute.
+
+## Security scanning
 
 Security scanning requires [Trivy](https://trivy.dev/docs/latest/getting-started/installation/)
 on the host. `just setup` skips installation when Trivy is on `PATH`, otherwise

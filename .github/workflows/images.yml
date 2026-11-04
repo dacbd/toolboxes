@@ -47,3 +47,8 @@ jobs:
         env:
           AGENTS_PUSH_TAG: ${{ steps.image_tag.outputs.tag }}
         run: just agents push
+
+      - name: Build & Push dsh
+        env:
+          DSH_PUSH_TAG: ${{ steps.image_tag.outputs.tag }}
+        run: just dsh push
