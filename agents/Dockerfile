@@ -106,6 +106,7 @@ COPY --from=tea-tool /usr/local/bin/tea /usr/local/bin/tea
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        age \
         build-essential \
         libssl-dev \
         libstdc++6 \

@@ -23,7 +23,8 @@ archive checksum for each architecture. The agents image also includes the Buf C
 and managing Protocol Buffer schemas. Forgejo/Gitea command-line clients `fj`
 and `tea` are pinned to release builds (tea verified against its official
 checksum) for each architecture. Extra tools include `just`, `git-lfs`, `rsync`,
-`rclone`, and `sqlite3`; Git LFS is enabled system-wide.
+`rclone`, and `sqlite3`; Git LFS is enabled system-wide. The agents image includes
+`age` and `age-keygen` for file encryption and key generation.
 
 For host bind mounts, match the host user's IDs at build time with
 `docker buildx bake agents --set agents.args.AGENT_UID=...

@@ -7,7 +7,7 @@ test "$HOME" = /home/agent
 for dir in "$HOME" "$CARGO_HOME" "$RUSTUP_HOME"; do
     test -w "$dir"
 done
-for tool in opencode2 codex claude node npm npx corepack go rustc cargo buf git git-lfs gh kubectl curl jq rg fd python python3 uv uvx just fj tea rsync rclone sqlite3; do
+for tool in age age-keygen opencode2 codex claude node npm npx corepack go rustc cargo buf git git-lfs gh kubectl curl jq rg fd python python3 uv uvx just fj tea rsync rclone sqlite3; do
     command -v "$tool" >/dev/null || { echo "missing $tool"; exit 1; }
 done
 opencode2 --version
@@ -32,6 +32,14 @@ test "$(sqlite3 :memory: 'select 1;')" = 1
 scratch=$(mktemp -d "$HOME/smoke.XXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 cd "$scratch"
+
+# Verify encryption and decryption as the agent user.
+age-keygen -o age-key.txt
+age-keygen -y age-key.txt > age-recipient.txt
+printf 'agent encryption smoke\n' > age-plain.txt
+age -R age-recipient.txt -o age-encrypted.txt age-plain.txt
+age -d -i age-key.txt -o age-decrypted.txt age-encrypted.txt
+cmp age-plain.txt age-decrypted.txt
 
 # Exercise package installation without depending on registry access.
 mkdir node-package
