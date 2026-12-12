@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 FROM debian:trixie-slim AS rclone-tool
-ARG RCLONE_VERSION=1.75.1
+ARG RCLONE_VERSION=1.76.1
 ARG TARGETARCH
 RUN set -eux; \
     apt-get update; \
@@ -25,8 +25,8 @@ RUN set -eux; \
     rm -rf /tmp/rclone /tmp/rclone-keys /tmp/SHA256SUMS "/tmp/${rclone_archive}"
 
 FROM debian:trixie-slim AS rsync-tool
-ARG RSYNC_VERSION=3.5.1
-ARG RSYNC_SHA256=c55f9c9dc10fb8bec397b399a0fdded53cc9a2d8e30891bb0d63724d25c37bef
+ARG RSYNC_VERSION=3.5.2
+ARG RSYNC_SHA256=a10d591825251e070f74c98df3daad195def4ed81b4a2de16169026aea33f6c8
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl python3 build-essential libacl1-dev libattr1-dev \
@@ -51,9 +51,9 @@ LABEL org.opencontainers.image.title="debug" \
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-ARG ARGOCD_VERSION=v3.5.3
-ARG GH_VERSION=2.101.0
-ARG KUBECTL_VERSION=v1.37.1
+ARG ARGOCD_VERSION=v3.6.6
+ARG GH_VERSION=2.107.0
+ARG KUBECTL_VERSION=v1.37.4
 ARG TARGETARCH
 
 # Finish the download/compiler tool stages before the memory-intensive package
@@ -107,8 +107,8 @@ RUN apt-get update \
 # Install GitHub CLI from its official release with the published per-architecture checksum.
 RUN set -eux; \
     case "${TARGETARCH}" in \
-        amd64) gh_arch=amd64; gh_sha256=9bca2d1c16825f109907a23307628a2f0698fbf99662b73a5cf0b020293072b8 ;; \
-        arm64) gh_arch=arm64; gh_sha256=b57e8063f18862647c9d22727c32e9da1b963f8bf9db648fe123a6975695640f ;; \
+        amd64) gh_arch=amd64; gh_sha256=3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270 ;; \
+        arm64) gh_arch=arm64; gh_sha256=2aa49071b5cc4665ae6f3af7d513f874fa9a648daf0aa4107f0630444ffbca1f ;; \
         *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     gh_archive="gh_${GH_VERSION}_linux_${gh_arch}.tar.gz"; \

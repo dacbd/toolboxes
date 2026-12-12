@@ -1,19 +1,19 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-bookworm-slim AS node-toolchain
-FROM golang:1.26.6-bookworm AS go-toolchain
-FROM rust:1-bookworm AS rust-toolchain
+FROM node:26.15.0-trixie-slim AS node-toolchain
+FROM golang:1.27.5-trixie AS go-toolchain
+FROM rust:1.100.1-slim-trixie AS rust-toolchain
 
 FROM debian:trixie-slim AS uv-toolchain
-ARG UV_VERSION=0.12.13
+ARG UV_VERSION=0.13.14
 ARG TARGETARCH
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl tar \
     && rm -rf /var/lib/apt/lists/*
 RUN set -eux; \
     case "${TARGETARCH}" in \
-        amd64) uv_arch=x86_64; uv_sha256=745765a3b6e360ad76743599ae5c42e9278c7edf8bbff9fc76d05bf2623a04dd ;; \
-        arm64) uv_arch=aarch64; uv_sha256=2eaa5d94f5db7b3a1a092156b9420459e42ab0217d917fe74a876309cef9b5e9 ;; \
+        amd64) uv_arch=x86_64; uv_sha256=7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595 ;; \
+        arm64) uv_arch=aarch64; uv_sha256=491d65a789c851fd4c05d7bcd053086bcfd0c949f4bacf80dff267da2d2b16bc ;; \
         *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     uv_archive="uv-${uv_arch}-unknown-linux-gnu.tar.gz"; \
@@ -25,13 +25,24 @@ RUN set -eux; \
     install -m 755 "/tmp/uv-${uv_arch}-unknown-linux-gnu/uvx" /out/uvx; \
     rm -rf "/tmp/${uv_archive}" "/tmp/uv-${uv_arch}-unknown-linux-gnu"
 
-FROM rust-toolchain AS just-builder
-ARG JUST_VERSION=1.58.0
-RUN cargo install --locked --version "${JUST_VERSION}" --root /opt/just just
+FROM debug-base AS just-tool
+ARG JUST_VERSION=1.59.0
+ARG TARGETARCH
+RUN set -eux; \
+    case "${TARGETARCH}" in \
+        amd64) just_arch=x86_64; just_sha256=409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e ;; \
+        arm64) just_arch=aarch64; just_sha256=23871b1702bfd550fb5f901778fd4290ecf2ee034a45a889fbe96d89b188086d ;; \
+        *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    just_archive="just-${JUST_VERSION}-${just_arch}-unknown-linux-musl.tar.gz"; \
+    curl -fsSL "https://github.com/casey/just/releases/download/${JUST_VERSION}/${just_archive}" -o /tmp/just.tar.gz; \
+    echo "${just_sha256}  /tmp/just.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/just.tar.gz -C /usr/local/bin just; \
+    rm /tmp/just.tar.gz
 
 # Use the debug base, which already provides curl and CA certificates.
 FROM debug-base AS buf-tool
-ARG BUF_VERSION=1.73.0
+ARG BUF_VERSION=1.76.0
 ARG TARGETARCH
 RUN set -eux; \
     case "${TARGETARCH}" in \
@@ -43,7 +54,7 @@ RUN set -eux; \
     chmod 755 /usr/local/bin/buf
 
 FROM debug-base AS fj-tool
-ARG FJ_VERSION=0.6.0
+ARG FJ_VERSION=0.7.0
 ARG TARGETARCH
 RUN set -eux; \
     case "${TARGETARCH}" in \
@@ -51,7 +62,8 @@ RUN set -eux; \
         arm64) fj_arch=aarch64 ;; \
         *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
-    curl -fsSL "https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v${FJ_VERSION}/forgejo-cli-${fj_arch}-linux.tar.gz" -o /tmp/fj.tar.gz; \
+    curl -fsSL --retry 3 --retry-all-errors --connect-timeout 15 --max-time 120 \
+        "https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v${FJ_VERSION}/forgejo-cli-${fj_arch}-linux.tar.gz" -o /tmp/fj.tar.gz; \
     tar -xzf /tmp/fj.tar.gz -C /usr/local/bin; \
     chmod 755 /usr/local/bin/fj; \
     rm -f /tmp/fj.tar.gz
@@ -74,6 +86,11 @@ FROM debug-base
 
 ARG AGENT_UID=1000
 ARG AGENT_GID=1000
+ARG NPM_VERSION=12.2.3
+ARG COREPACK_VERSION=0.37.0
+ARG OPENCODE_VERSION=0.0.0-beta-19271
+ARG CODEX_VERSION=0.177.3
+ARG CLAUDE_CODE_VERSION=2.1.346
 
 RUN groupadd --gid "${AGENT_GID}" agent \
     && useradd --uid "${AGENT_UID}" --gid "${AGENT_GID}" --create-home --shell /bin/bash agent
@@ -99,7 +116,7 @@ COPY --from=go-toolchain /usr/local/go /usr/local/go
 COPY --from=rust-toolchain --chown=agent:agent /usr/local/cargo /usr/local/cargo
 COPY --from=rust-toolchain --chown=agent:agent /usr/local/rustup /usr/local/rustup
 COPY --from=uv-toolchain /out/uv /out/uvx /usr/local/bin/
-COPY --from=just-builder /opt/just/bin/just /usr/local/bin/just
+COPY --from=just-tool /usr/local/bin/just /usr/local/bin/just
 COPY --from=buf-tool /usr/local/bin/buf /usr/local/bin/buf
 COPY --from=fj-tool /usr/local/bin/fj /usr/local/bin/fj
 COPY --from=tea-tool /usr/local/bin/tea /usr/local/bin/tea
@@ -107,17 +124,24 @@ COPY --from=tea-tool /usr/local/bin/tea /usr/local/bin/tea
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         age \
+        bubblewrap \
         build-essential \
+        cmake \
+        libatomic1 \
         libssl-dev \
         libstdc++6 \
+        ninja-build \
+        patch \
         pkg-config \
         python3-dev \
         python3-venv \
+        tmux \
     && ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -sf /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
-    && ln -sf /usr/local/lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
-    && npm install -g npm@latest \
-    && npm install -g --prefix /usr/local @opencode-ai/cli@beta @openai/codex @anthropic-ai/claude-code \
+    && npm install -g --prefix /usr/local "npm@${NPM_VERSION}" "corepack@${COREPACK_VERSION}" \
+    && npm install -g --prefix /usr/local \
+        --allow-scripts=@opencode-ai/cli,@anthropic-ai/claude-code \
+        "@opencode-ai/cli@${OPENCODE_VERSION}" "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
     && corepack enable \
     && npm cache clean --force \
     && rm -rf /var/lib/apt/lists/*
@@ -128,7 +152,7 @@ RUN ln -sf /usr/local/go/bin/go /usr/local/bin/go \
         ln -sf "/usr/local/cargo/bin/${tool}" "/usr/local/bin/${tool}"; \
     done
 
-RUN mkdir -p /home/agent/.local/bin /home/agent/.cache \
+RUN mkdir -p /home/agent/.local/bin /home/agent/.cache /home/agent/.codex \
     && chown -R agent:agent /home/agent
 
 COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint.sh

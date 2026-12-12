@@ -1,12 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# Node 24 LTS build stage: deepseek-harness master and the dsh-superagent bundle
-# build cleanly on modern Node. The final image keeps the agents base's Node 22,
-# which still satisfies the bundle's engines.dsh/node range (^22.19.0 || >=24).
-# The full node:24 image (buildpack-deps based) already ships git and
-# ca-certificates, so no apt-get is needed in this stage (the Debian bookworm
-# mirrors are unreliable through some proxies, and this stage does not need them).
-FROM node:24 AS superagent-build
+# The full Node image ships git and CA certificates. Keep the build and
+# runtime on the same Node version for any native dependencies.
+FROM node:26.15.0-trixie AS superagent-build
 
 ARG SUPERAGENT_TAG=8c32a9dc5d72c033816c6a8110b37f40cf94fba4
 
@@ -30,12 +26,6 @@ ARG DSH_VERSION=0.2.1-rc.3
 LABEL org.opencontainers.image.title="dsh" \
       org.opencontainers.image.description="DeepSeek Harness image built on the agents container" \
       org.opencontainers.image.source="https://github.com/dacbd/toolboxes"
-
-# tmux is required by the dsh-superagent service scripts. git, git-lfs, gh,
-# python3 and Node 22 already ship in the agents base.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends tmux \
-    && rm -rf /var/lib/apt/lists/*
 
 # Install the DeepSeek Harness CLI and pnpm (dsh plugin management forwards to
 # pnpm in the profile directory). --force overwrites the corepack shims the

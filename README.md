@@ -34,8 +34,8 @@ workspace is writable by those IDs. Mounting a directory replaces its image
 ownership; the container does not automatically change host file ownership.
 Rust caches and toolchains live at `/usr/local/cargo` and `/usr/local/rustup`.
 
-The image installs the OpenCode 2 beta via `@opencode-ai/cli@beta`, plus the
-Codex CLI via `@openai/codex` and Claude Code via `@anthropic-ai/claude-code`.
+The image pins OpenCode 2 beta, the Codex CLI, and Claude Code to explicit npm
+package versions. Node.js runs on the Node 26 LTS line.
 The entrypoint defaults to `opencode2`, which runs
 `opencode2 serve --hostname 0.0.0.0 --port 4096`. Arguments after the selector
 are forwarded to the server; other commands are executed directly.
@@ -48,7 +48,45 @@ docker run --rm -it agents:local bash
 To invoke the CLI without the server shortcut, override the entrypoint, for example
 `docker run --rm --entrypoint opencode2 agents:local --version`.
 
-Build commands:
+## Headless Codex
+
+Run this on the Docker host with `CODEX_API_KEY` supplied by your job's secret
+store and the current directory set to a writable Git checkout.
+
+```sh
+docker run --rm --init -e CODEX_API_KEY \
+  --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace \
+  agents:local codex --ask-for-approval never exec --sandbox workspace-write --json \
+  'Run the tests and summarize any failures.'
+```
+
+Use `-v codex-state:/home/agent/.codex` to keep Codex state between runs. An
+orchestrator can also attach a JSON-RPC client to the container's standard input
+and output.
+
+```sh
+docker run --rm --init -i agents:local codex app-server --listen stdio://
+```
+
+See the official [non-interactive mode](https://developers.openai.com/codex/noninteractive)
+and [app-server protocol](https://developers.openai.com/codex/app-server) guides.
+
+For managed remote control, sign in with your ChatGPT account using device
+authentication and use the same Codex state volume for the foreground process.
+
+```sh
+docker run --rm -it -v codex-state:/home/agent/.codex \
+  agents:local codex login --device-auth
+docker run --rm --init -v codex-state:/home/agent/.codex \
+  --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace \
+  agents:local codex remote-control --no-daemon
+```
+
+The image includes Bubblewrap for Codex's Linux sandbox, plus `tmux`, `patch`,
+CMake, and Ninja for development tasks. The host runtime must allow the user
+namespaces and mounts needed by Bubblewrap for sandboxed command execution.
+
+## Building and testing
 
 ```sh
 just setup                  # install Trivy if missing
@@ -100,8 +138,8 @@ Contents beyond the agents base:
 
 - `dsh` CLI (`@deepseek-ai/dsh@0.2.1-rc.3`) and `pnpm`, pinned to versions that
   satisfy the prototype's `engines`.
-- `tmux`, required by the prototype's service scripts; `git`, `gh`, `git-lfs`,
-  `python3`, and Node 22 come from the agents base.
+- `tmux`, required by the prototype's service scripts, comes from the agents
+  base along with `git`, `gh`, `git-lfs`, `python3`, and Node.js.
 - The dsh-superagent bundle built at
   [`/opt/dsh-superagent`](https://github.com/deepseek-ai/dsh-superagent-prototype/tree/8c32a9dc5d72c033816c6a8110b37f40cf94fba4),
   pinned to commit `8c32a9dc`.
@@ -157,5 +195,5 @@ The scan checks OS/application vulnerabilities and embedded secrets, prints
 a compact summary without progress bars or informational logs, and exits nonzero for findings at the selected severities
 (`HIGH,CRITICAL` by default), including vulnerabilities without a fix.
 Trivy needs registry/database access on the first scan. Scanning is an
-optional manual recipe. CI builds and pushes the multi-platform debug and
-agents images without installing Trivy or running scans.
+optional manual recipe. CI builds and pushes the multi-platform debug, agents,
+and dsh images and smoke-tests the agents image on amd64 and arm64.
