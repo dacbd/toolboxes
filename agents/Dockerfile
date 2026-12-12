@@ -88,7 +88,7 @@ ARG AGENT_UID=1000
 ARG AGENT_GID=1000
 ARG NPM_VERSION=12.2.3
 ARG COREPACK_VERSION=0.37.0
-ARG OPENCODE_VERSION=0.0.0-beta-19271
+ARG OPENCODE_VERSION=2.5.1
 ARG CODEX_VERSION=0.177.3
 ARG CLAUDE_CODE_VERSION=2.1.346
 
@@ -140,8 +140,8 @@ RUN apt-get update \
     && ln -sf /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
     && npm install -g --prefix /usr/local "npm@${NPM_VERSION}" "corepack@${COREPACK_VERSION}" \
     && npm install -g --prefix /usr/local \
-        --allow-scripts=@opencode-ai/cli,@anthropic-ai/claude-code \
-        "@opencode-ai/cli@${OPENCODE_VERSION}" "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+        --allow-scripts=@opencode/cli,@anthropic-ai/claude-code \
+        "@opencode/cli@${OPENCODE_VERSION}" "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
     && corepack enable \
     && npm cache clean --force \
     && rm -rf /var/lib/apt/lists/*
