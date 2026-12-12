@@ -6,11 +6,11 @@ test "$(id -un)" = agent
 test "$HOME" = /home/agent
 
 # The dsh-superagent bundle requires Node ^22.19.0 || >=24.
-node --version | grep -qE '^v2[24]' || { echo "unexpected node: $(node --version)"; exit 1; }
-node_major="$(node -p 'Number(process.versions.node.split(".")[0])')"
-if [ "$node_major" -eq 22 ]; then
-    node_minor="$(node -p 'Number(process.versions.node.split(".")[1])')"
-    [ "$node_minor" -ge 19 ] || { echo "node 22 minor too old"; exit 1; }
+node_version=$(node --version)
+IFS=. read -r node_major node_minor _ <<< "${node_version#v}"
+if ! (( node_major >= 24 || (node_major == 22 && node_minor >= 19) )); then
+    echo "unsupported Node.js version: $node_version" >&2
+    exit 1
 fi
 
 pnpm --version
@@ -32,5 +32,6 @@ test -f /opt/dsh-superagent/examples/profile.cordis.patch.yml
 # container IP (dsh rejects wildcard binds), not 0.0.0.0.
 test -x /usr/local/bin/entrypoint.sh
 test -x /usr/local/bin/superagent-init.sh
-grep -q -- '--host "$host_ip"' /usr/local/bin/entrypoint.sh
-! grep -q -- '--host 0.0.0.0' /usr/local/bin/entrypoint.sh
+# shellcheck disable=SC2016
+grep -Fq -- '--host "$host_ip"' /usr/local/bin/entrypoint.sh
+! grep -Fq -- '--host 0.0.0.0' /usr/local/bin/entrypoint.sh

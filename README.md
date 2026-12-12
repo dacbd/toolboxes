@@ -85,6 +85,10 @@ docker run --rm --init -v codex-state:/home/agent/.codex \
 The image includes Bubblewrap for Codex's Linux sandbox, plus `tmux`, `patch`,
 CMake, and Ninja for development tasks. The host runtime must allow the user
 namespaces and mounts needed by Bubblewrap for sandboxed command execution.
+Check this on the Docker host with `docker run --rm --init agents:local codex
+sandbox -- /usr/bin/true`. If Bubblewrap reports that it cannot create a new
+namespace, adjust the container runtime's security profile to permit nested
+user namespaces before running coding tasks.
 
 ## Building and testing
 
