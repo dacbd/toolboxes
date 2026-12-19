@@ -7,7 +7,7 @@ test "$HOME" = /home/agent
 for dir in "$HOME" "$HOME/.codex" "$CARGO_HOME" "$RUSTUP_HOME"; do
     test -w "$dir"
 done
-for tool in age age-keygen opencode2 codex claude node npm npx corepack go rustc cargo buf git git-lfs gh kubectl curl jq rg fd python python3 uv uvx just fj tea rsync rclone sqlite3 bwrap cmake ninja patch tmux; do
+for tool in age age-keygen opencode2 codex claude cf node npm npx corepack go rustc cargo buf git git-lfs gh kubectl curl jq rg fd python python3 uv uvx just fj tea rsync rclone sqlite3 bwrap cmake ninja patch tmux; do
     command -v "$tool" >/dev/null || { echo "missing $tool"; exit 1; }
 done
 opencode2 --version
@@ -16,6 +16,7 @@ codex --version
 codex exec --help
 codex remote-control --help
 claude --version
+cf --version
 node --version
 npm --version
 go version

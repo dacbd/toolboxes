@@ -3,7 +3,7 @@
 Small container images for debugging and remote development.
 
 - `debug`: Standalone Debian-based Kubernetes/debug pod image with network diagnostics, Argo CD, kubectl, Git/Git LFS, SSH, file/search/archive tools, Python, SQLite, rsync, and rclone. Defaults to a root Bash shell in `/work`.
-- `agents`: Dev container built on the debug image for remote agent harnesses; includes OpenCode 2 (`opencode2`), Codex CLI (`codex`), Claude Code (`claude`), common CLI tools, Node, Go, and Rust.
+- `agents`: Dev container built on the debug image for remote agent harnesses; includes OpenCode 2 (`opencode2`), Codex CLI (`codex`), Claude Code (`claude`), Cloudflare CLI (`cf`), common CLI tools, Node, Go, and Rust.
 - `dsh`: DeepSeek Harness by DeepSeek AI built on the agents container, prebundled with the [dsh-superagent-research prototype](#dsh-superagent-research-prototype).
 
 Agent build recipes use Docker Buildx Bake to build `debug/Dockerfile` from the
@@ -34,8 +34,8 @@ workspace is writable by those IDs. Mounting a directory replaces its image
 ownership; the container does not automatically change host file ownership.
 Rust caches and toolchains live at `/usr/local/cargo` and `/usr/local/rustup`.
 
-The image pins OpenCode 2, the Codex CLI, and Claude Code to explicit npm
-package versions. Node.js runs on the Node 26 LTS line.
+The image pins OpenCode 2, the Codex CLI, Claude Code, and Cloudflare's `cf`
+CLI to explicit npm package versions. Node.js runs on the Node 26 LTS line.
 The entrypoint defaults to `opencode2`, which runs
 `opencode2 serve --hostname 0.0.0.0 --port 4096`. Arguments after the selector
 are forwarded to the server; other commands are executed directly.

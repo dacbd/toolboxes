@@ -91,6 +91,7 @@ ARG COREPACK_VERSION=0.37.0
 ARG OPENCODE_VERSION=2.6.4
 ARG CODEX_VERSION=0.179.0
 ARG CLAUDE_CODE_VERSION=2.1.353
+ARG CF_VERSION=1.2.0
 
 RUN groupadd --gid "${AGENT_GID}" agent \
     && useradd --uid "${AGENT_UID}" --gid "${AGENT_GID}" --create-home --shell /bin/bash agent
@@ -141,7 +142,7 @@ RUN apt-get update \
     && npm install -g --prefix /usr/local "npm@${NPM_VERSION}" "corepack@${COREPACK_VERSION}" \
     && npm install -g --prefix /usr/local \
         --allow-scripts=@opencode/cli,@anthropic-ai/claude-code \
-        "@opencode/cli@${OPENCODE_VERSION}" "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+        "@opencode/cli@${OPENCODE_VERSION}" "@openai/codex@${CODEX_VERSION}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "cf@${CF_VERSION}" \
     && corepack enable \
     && npm cache clean --force \
     && rm -rf /var/lib/apt/lists/*
