@@ -1,19 +1,19 @@
 # syntax=docker/dockerfile:1
 
-FROM node:26.15.0-trixie-slim AS node-toolchain
+FROM node:26.15.1-trixie-slim AS node-toolchain
 FROM golang:1.27.5-trixie AS go-toolchain
 FROM rust:1.100.1-slim-trixie AS rust-toolchain
 
 FROM debian:trixie-slim AS uv-toolchain
-ARG UV_VERSION=0.13.14
+ARG UV_VERSION=0.14.0
 ARG TARGETARCH
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl tar \
     && rm -rf /var/lib/apt/lists/*
 RUN set -eux; \
     case "${TARGETARCH}" in \
-        amd64) uv_arch=x86_64; uv_sha256=7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595 ;; \
-        arm64) uv_arch=aarch64; uv_sha256=491d65a789c851fd4c05d7bcd053086bcfd0c949f4bacf80dff267da2d2b16bc ;; \
+        amd64) uv_arch=x86_64; uv_sha256=5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9 ;; \
+        arm64) uv_arch=aarch64; uv_sha256=8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef ;; \
         *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     uv_archive="uv-${uv_arch}-unknown-linux-gnu.tar.gz"; \
@@ -88,9 +88,9 @@ ARG AGENT_UID=1000
 ARG AGENT_GID=1000
 ARG NPM_VERSION=12.2.3
 ARG COREPACK_VERSION=0.37.0
-ARG OPENCODE_VERSION=2.5.1
-ARG CODEX_VERSION=0.177.3
-ARG CLAUDE_CODE_VERSION=2.1.346
+ARG OPENCODE_VERSION=2.6.4
+ARG CODEX_VERSION=0.179.0
+ARG CLAUDE_CODE_VERSION=2.1.353
 
 RUN groupadd --gid "${AGENT_GID}" agent \
     && useradd --uid "${AGENT_UID}" --gid "${AGENT_GID}" --create-home --shell /bin/bash agent

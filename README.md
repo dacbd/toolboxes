@@ -34,7 +34,7 @@ workspace is writable by those IDs. Mounting a directory replaces its image
 ownership; the container does not automatically change host file ownership.
 Rust caches and toolchains live at `/usr/local/cargo` and `/usr/local/rustup`.
 
-The image pins OpenCode 2 beta, the Codex CLI, and Claude Code to explicit npm
+The image pins OpenCode 2, the Codex CLI, and Claude Code to explicit npm
 package versions. Node.js runs on the Node 26 LTS line.
 The entrypoint defaults to `opencode2`, which runs
 `opencode2 serve --hostname 0.0.0.0 --port 4096`. Arguments after the selector

@@ -2,7 +2,7 @@
 
 # The full Node image ships git and CA certificates. Keep the build and
 # runtime on the same Node version for any native dependencies.
-FROM node:26.15.0-trixie AS superagent-build
+FROM node:26.15.1-trixie AS superagent-build
 
 ARG SUPERAGENT_TAG=8c32a9dc5d72c033816c6a8110b37f40cf94fba4
 

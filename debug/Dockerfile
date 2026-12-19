@@ -51,9 +51,9 @@ LABEL org.opencontainers.image.title="debug" \
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-ARG ARGOCD_VERSION=v3.6.6
-ARG GH_VERSION=2.107.0
-ARG KUBECTL_VERSION=v1.37.4
+ARG ARGOCD_VERSION=v3.6.7
+ARG GH_VERSION=2.108.0
+ARG KUBECTL_VERSION=v1.38.0
 ARG TARGETARCH
 
 # Finish the download/compiler tool stages before the memory-intensive package
@@ -107,8 +107,8 @@ RUN apt-get update \
 # Install GitHub CLI from its official release with the published per-architecture checksum.
 RUN set -eux; \
     case "${TARGETARCH}" in \
-        amd64) gh_arch=amd64; gh_sha256=3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270 ;; \
-        arm64) gh_arch=arm64; gh_sha256=2aa49071b5cc4665ae6f3af7d513f874fa9a648daf0aa4107f0630444ffbca1f ;; \
+        amd64) gh_arch=amd64; gh_sha256=09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e ;; \
+        arm64) gh_arch=arm64; gh_sha256=46bb1b078dc84ce817b6a14dc1eeb3e1d7c7e6c16f61a84b73ed8a2f4466df02 ;; \
         *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     gh_archive="gh_${GH_VERSION}_linux_${gh_arch}.tar.gz"; \
