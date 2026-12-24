@@ -26,12 +26,12 @@ RUN set -eux; \
     rm -rf "/tmp/${uv_archive}" "/tmp/uv-${uv_arch}-unknown-linux-gnu"
 
 FROM debug-base AS just-tool
-ARG JUST_VERSION=1.59.0
+ARG JUST_VERSION=1.60.0
 ARG TARGETARCH
 RUN set -eux; \
     case "${TARGETARCH}" in \
-        amd64) just_arch=x86_64; just_sha256=409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e ;; \
-        arm64) just_arch=aarch64; just_sha256=23871b1702bfd550fb5f901778fd4290ecf2ee034a45a889fbe96d89b188086d ;; \
+        amd64) just_arch=x86_64; just_sha256=c8f0c3c43a4ad4061857a491dce23427f2828f24cff2ebb6dd8d8024ba79a131 ;; \
+        arm64) just_arch=aarch64; just_sha256=0f87f3faa0b6de4316e75e599543d9011476299702015191ad085870466125ca ;; \
         *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     just_archive="just-${JUST_VERSION}-${just_arch}-unknown-linux-musl.tar.gz"; \
@@ -88,10 +88,10 @@ ARG AGENT_UID=1000
 ARG AGENT_GID=1000
 ARG NPM_VERSION=12.2.3
 ARG COREPACK_VERSION=0.37.0
-ARG OPENCODE_VERSION=2.6.4
-ARG CODEX_VERSION=0.179.0
-ARG CLAUDE_CODE_VERSION=2.1.353
-ARG CF_VERSION=1.2.0
+ARG OPENCODE_VERSION=2.6.7
+ARG CODEX_VERSION=0.180.0
+ARG CLAUDE_CODE_VERSION=2.1.357
+ARG CF_VERSION=1.4.0
 
 RUN groupadd --gid "${AGENT_GID}" agent \
     && useradd --uid "${AGENT_UID}" --gid "${AGENT_GID}" --create-home --shell /bin/bash agent
