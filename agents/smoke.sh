@@ -89,6 +89,7 @@ go build -o go-smoke main.go
 ./go-smoke
 cargo new --quiet --vcs none rust-smoke
 cargo build --offline --manifest-path rust-smoke/Cargo.toml
+cargo clippy --offline --manifest-path rust-smoke/Cargo.toml -- -D warnings
 ./rust-smoke/target/debug/rust-smoke
 printf 'default:\n    @echo ok\n' > justfile
 test "$(just)" = ok

@@ -3,6 +3,7 @@
 FROM node:26.15.1-trixie-slim AS node-toolchain
 FROM golang:1.27.5-trixie AS go-toolchain
 FROM rust:1.100.1-slim-trixie AS rust-toolchain
+RUN rustup component add clippy
 
 FROM debian:trixie-slim AS uv-toolchain
 ARG UV_VERSION=0.14.0
