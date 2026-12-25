@@ -7,7 +7,7 @@ test "$HOME" = /home/agent
 for dir in "$HOME" "$HOME/.codex" "$CARGO_HOME" "$RUSTUP_HOME"; do
     test -w "$dir"
 done
-for tool in age age-keygen opencode2 codex claude cf node npm npx corepack go rustc cargo buf git git-lfs gh kubectl curl jq rg fd python python3 uv uvx just fj tea rsync rclone sqlite3 bwrap cmake ninja patch tmux; do
+for tool in age age-keygen opencode2 codex claude cf node npm npx corepack go rustc cargo rustfmt rust-analyzer buf git git-lfs gh kubectl curl jq rg fd python python3 uv uvx just fj tea rsync rclone sqlite3 bwrap cmake ninja patch tmux; do
     command -v "$tool" >/dev/null || { echo "missing $tool"; exit 1; }
 done
 opencode2 --version
@@ -22,6 +22,11 @@ npm --version
 go version
 rustc --version
 cargo --version
+rustfmt --version
+rust-analyzer --version
+for component in clippy rustfmt rust-src rust-analyzer; do
+    rustup component list --installed | grep -E "^${component}(-|$)"
+done
 uv --version
 just --version
 buf --version
@@ -88,6 +93,7 @@ printf 'package main\nfunc main() {}\n' > main.go
 go build -o go-smoke main.go
 ./go-smoke
 cargo new --quiet --vcs none rust-smoke
+cargo fmt --all --manifest-path rust-smoke/Cargo.toml -- --check
 cargo build --offline --manifest-path rust-smoke/Cargo.toml
 cargo clippy --offline --manifest-path rust-smoke/Cargo.toml -- -D warnings
 ./rust-smoke/target/debug/rust-smoke
